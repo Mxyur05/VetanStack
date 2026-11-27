@@ -1,0 +1,24 @@
+[33mcommit 9267fe445784aaea76f75159068fc075cbff514c[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Mayur mishra <mishramayur4212@gmail.com>
+Date:   Thu Nov 12 18:30:00 2026 +0530
+
+    Update payroll project files
+
+ .gitignore                      |   5 [32m+[m[31m-[m
+ app.py                          | 274 [32m+[m[31m-----------------------------[m
+ requirements.txt                |   4 [31m-[m
+ static/css/style.css            |  69 [32m+[m[31m-------[m
+ static/images/favicon.jpg       | Bin [31m121179[m -> [32m0[m bytes
+ static/images/favicon.png       | Bin [31m838182[m -> [32m0[m bytes
+ templates/attendance.html       |   6 [32m+[m[31m-[m
+ templates/dashboard.html        |   8 [32m+[m[31m-[m
+ templates/edit_attendance.html  |   8 [32m+[m[31m-[m
+ templates/edit_employee.html    |   7 [32m+[m[31m-[m
+ templates/employee_history.html |   7 [32m+[m[31m-[m
+ templates/employees.html        |   7 [32m+[m[31m-[m
+ templates/login.html            |   3 [31m-[m
+ templates/payroll.html          |  39 [32m+++[m[31m--[m
+ templates/payroll_records.html  | 120 [32m+++++++++++++[m
+ templates/payslip.html          |   7 [32m+[m[31m-[m
+ templates/reports.html          | 363 [31m----------------------------------------[m
+ 17 files changed, 174 insertions(+), 753 deletions(-)

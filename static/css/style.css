@@ -1223,3 +1223,12 @@ body.page-entering .mac-lockscreen {
 body.page-leaving .mac-body {
   opacity: 0;
 }
+
+/* vetan-window-transparency */
+.mac-window {
+  transition: opacity 0.22s ease;
+}
+.mac-desktop.window-transparent .mac-window,
+.mac-window.window-transparent {
+  opacity: 0.5 !important;
+}

@@ -9,3 +9,11 @@ setup_sqlite.py
 .secret_key
 backups/
 *.db-journal
+.env
+.secret_key
+*.db
+payroll.db
+backups/
+.venv/
+__pycache__/
+*.pyc

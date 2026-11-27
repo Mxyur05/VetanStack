@@ -54,5 +54,77 @@
 
   <script src="{{ url_for('static', filename='js/ui_guard.js', v=11) }}"></script>
   <script src="{{ url_for('static', filename='js/live_wallpaper.js', v=11) }}"></script>
+<!-- vetan-phone-connect -->
+<style>
+  .vetan-phone-fab {
+    position: fixed; right: 16px; bottom: 16px; z-index: 9999;
+    background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+  }
+  .vetan-phone-modal {
+    display: none; position: fixed; inset: 0; z-index: 10000;
+    background: rgba(15, 23, 42, 0.55); align-items: center; justify-content: center; padding: 16px;
+  }
+  .vetan-phone-modal.open { display: flex; }
+  .vetan-phone-card {
+    background: #fff; color: #0f172a; border-radius: 16px; padding: 20px;
+    max-width: 320px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  }
+  .vetan-phone-card img { width: 180px; height: 180px; margin: 12px auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .vetan-phone-url {
+    background: #f1f5f9; padding: 8px 10px; border-radius: 8px; font-family: monospace;
+    font-size: 13px; word-break: break-all; margin-bottom: 12px;
+  }
+  .vetan-phone-actions { display: flex; gap: 8px; justify-content: center; }
+  .vetan-phone-actions button {
+    padding: 7px 14px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer;
+  }
+  @media (max-width: 768px) { .vetan-phone-fab { display: none; } }
+</style>
+<button type="button" class="vetan-phone-fab" id="vetanPhoneBtn">Open on Phone</button>
+<div class="vetan-phone-modal" id="vetanPhoneModal">
+  <div class="vetan-phone-card">
+    <h3 style="margin:0 0 4px;font-size:16px;">Open VetanStack on Phone</h3>
+    <p style="margin:0;font-size:12px;color:#475569;">Connect phone to the same Wi-Fi/hotspot and scan or open the link below.</p>
+    <img id="vetanPhoneQr" alt="LAN QR Code" />
+    <div class="vetan-phone-url" id="vetanPhoneUrl">Loading...</div>
+    <div class="vetan-phone-actions">
+      <button type="button" id="vetanCopyUrlBtn" style="background:#0f172a;color:#fff;">Copy Link</button>
+      <button type="button" id="vetanClosePhoneBtn" style="background:#e2e8f0;color:#0f172a;">Close</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('vetanPhoneBtn');
+  var modal = document.getElementById('vetanPhoneModal');
+  var urlBox = document.getElementById('vetanPhoneUrl');
+  var qrImg = document.getElementById('vetanPhoneQr');
+  var copyBtn = document.getElementById('vetanCopyUrlBtn');
+  var closeBtn = document.getElementById('vetanClosePhoneBtn');
+  if (!btn || !modal) return;
+
+  btn.addEventListener('click', function () {
+    modal.classList.add('open');
+    fetch('/api/lan-url')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        urlBox.textContent = data.url;
+        qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(data.url);
+      })
+      .catch(function () {
+        urlBox.textContent = window.location.origin;
+      });
+  });
+  copyBtn.addEventListener('click', function () {
+    navigator.clipboard.writeText(urlBox.textContent);
+    copyBtn.textContent = 'Copied!';
+    setTimeout(function () { copyBtn.textContent = 'Copy Link'; }, 1500);
+  });
+  closeBtn.addEventListener('click', function () { modal.classList.remove('open'); });
+  modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('open'); });
+})();
+</script>
 </body>
 </html>

@@ -1965,5 +1965,20 @@ def login():
     return render_template("login.html")
 
 
+
+@app.route("/api/lan-url")
+def api_lan_url():
+    import socket
+    from flask import jsonify, request
+    port = request.host.split(":")[-1] if ":" in request.host else "5000"
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+    except Exception:
+        ip = socket.gethostbyname(socket.gethostname())
+    finally:
+        s.close()
+    return jsonify({"url": f"http://{ip}:{port}", "ip": ip, "port": port})
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)
