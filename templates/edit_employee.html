@@ -1,142 +1,46 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
+{% block title %}Edit {{ employee[1] }} · Payroll OS{% endblock %}
+{% block page_heading %}Edit Employee · {{ employee[0] }}{% endblock %}
 
-<head>
+{% block toolbar_actions %}
+  <a href="{{ url_for('employees') }}" class="mac-btn">← Back to Employees</a>
+{% endblock %}
 
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Edit Employee</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-</head>
-
-
-<body>
-
-<div class="sidebar">
-
-    <h2>Payroll System</h2>
-
-    <a href="/">Dashboard</a>
-    <a href="/employees">Employees</a>
-    <a href="/attendance">Attendance</a>
-    <a href="/payroll">Payroll</a>
-    <a href="/payroll/records">Payslips</a>
-    <a href="/logout">Logout</a>
-
-</div>
-
-
-<div class="main">
-
-    <h1>Edit Employee</h1>
-
-    <p class="subtitle">
-        Update employee information
-    </p>
-
-
-    <div class="form-card">
-
-        <form
-            method="POST"
-            action="{{ url_for('edit_employee', emp_id=employee[0]) }}">
-
-
-            <div class="form-group">
-
-                <label>Employee ID</label>
-
-                <input
-                    type="text"
-                    value="{{ employee[0] }}"
-                    disabled>
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label>Employee Name</label>
-
-                <input
-                    type="text"
-                    name="name"
-                    value="{{ employee[1] }}"
-                    maxlength="100"
-                    required>
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label>Pay</label>
-
-                <input
-                    type="number"
-                    name="pay"
-                    value="{{ employee[2] }}"
-                    min="0.01"
-                    step="0.01"
-                    required>
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label>Employee Type</label>
-
-                <select name="type" required>
-
-                    <option value="Full-Time"
-                        {% if employee[3] == "Full-Time" %}
-                            selected
-                        {% endif %}>
-                        Full-Time
-                    </option>
-
-                    <option value="Part-Time"
-                        {% if employee[3] == "Part-Time" %}
-                            selected
-                        {% endif %}>
-                        Part-Time
-                    </option>
-
-                </select>
-
-            </div>
-
-
-            <button
-                type="submit"
-                class="btn">
-
-                Update Employee
-
-            </button>
-
-
-            <a
-                href="/employees"
-                class="btn secondary">
-
-                Cancel
-
-            </a>
-
-        </form>
-
+{% block content %}
+  <div class="mac-card" style="max-width: 580px;">
+    <div class="mac-card-header">
+      <span class="mac-card-title">Update Profile Details</span>
+      <span class="mac-badge {{ 'active' if employee[4] == 'Active' else 'inactive' }}">{{ employee[4] }}</span>
     </div>
 
-</div>
+    <form method="POST" action="{{ url_for('edit_employee', emp_id=employee[0]) }}" style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="mac-field">
+        <label class="mac-label">Employee ID (Read-Only)</label>
+        <input class="mac-input" type="text" value="{{ employee[0] }}" disabled />
+      </div>
 
-</body>
+      <div class="mac-field">
+        <label class="mac-label" for="name">Full Name</label>
+        <input class="mac-input" type="text" id="name" name="name" value="{{ employee[1] }}" maxlength="100" required />
+      </div>
 
-</html>
+      <div class="mac-field">
+        <label class="mac-label" for="pay">Base Pay / Hourly Rate (₹)</label>
+        <input class="mac-input" type="number" step="0.01" min="0.01" id="pay" name="pay" value="{{ employee[2] }}" required />
+      </div>
+
+      <div class="mac-field">
+        <label class="mac-label" for="type">Employment Type</label>
+        <select class="mac-select" id="type" name="type" required>
+          <option value="Full-Time" {% if employee[3] == 'Full-Time' %}selected{% endif %}>Full-Time</option>
+          <option value="Part-Time" {% if employee[3] == 'Part-Time' %}selected{% endif %}>Part-Time</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 6px;">
+        <button type="submit" class="mac-btn mac-btn-primary">Save Changes</button>
+        <a href="{{ url_for('employees') }}" class="mac-btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -2,3 +2,10 @@
 .env
 __pycache__/
 *.pyc
+
+payroll.db
+setup_sqlite.py
+
+.secret_key
+backups/
+*.db-journal

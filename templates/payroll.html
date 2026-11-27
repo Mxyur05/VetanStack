@@ -1,222 +1,84 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
+{% block title %}Payroll ({{ month }}) · Payroll OS{% endblock %}
+{% block page_heading %}Monthly Payroll · {{ month }}{% endblock %}
 
-<head>
+{% block toolbar_actions %}
+  <form method="GET" action="{{ url_for('payroll') }}" style="display: flex; gap: 6px; align-items: center;">
+    <input class="mac-input" type="month" name="month" value="{{ month }}" />
+    <button type="submit" class="mac-btn">Load Month</button>
+  </form>
+  <a href="{{ url_for('payroll_records') }}" class="mac-btn">Saved Ledger</a>
+{% endblock %}
 
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Payroll</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-</head>
-
-<body>
-
-<div class="sidebar">
-
-    <h2>Payroll System</h2>
-
-    <a href="/">Dashboard</a>
-    <a href="/employees">Employees</a>
-    <a href="/attendance">Attendance</a>
-    <a href="/payroll">Payroll</a>
-    <a href="/payroll/records">Payroll Records</a>
-    <a href="/logout">Logout</a>
-</div>
-
-
-<div class="main">
-
-    <h1>Monthly Payroll</h1>
-
-    <p class="subtitle">
-        Calculate and manage employee payroll
-    </p>
-
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-
-        {% for category, message in messages %}
-
-            <div class="message {{ category }}">
-                {{ message }}
-            </div>
-
-        {% endfor %}
-
-    {% endwith %}
-
-
-    <div class="form-card">
-
-        <h2>Select Month</h2>
-
-        <form method="GET"
-              action="/payroll"
-              class="search-form">
-
-            <input
-                type="month"
-                name="month"
-                value="{{ month }}"
-                required>
-
-            <button
-                type="submit"
-                class="btn">
-
-                View Payroll
-
-            </button>
-
-        </form>
-
+{% block content %}
+  <!-- Payout Overview -->
+  <div class="mac-grid-3">
+    <div class="mac-card">
+      <div class="mac-stat-label">PAYROLL PERIOD</div>
+      <div class="mac-stat-value">{{ month }}</div>
+      <div class="mac-stat-sub">Overtime rate: ₹100 / hr above 8h</div>
     </div>
 
-
-    <div class="cards">
-
-        <div class="card">
-
-            <h3>Employees</h3>
-
-            <p>{{ payroll_data|length }}</p>
-
-        </div>
-
-
-        <div class="card">
-
-            <h3>Total Payroll</h3>
-
-            <p>
-                ₹{{ "%.2f"|format(total_payroll) }}
-            </p>
-
-        </div>
-
+    <div class="mac-card">
+      <div class="mac-stat-label">ELIGIBLE EMPLOYEES</div>
+      <div class="mac-stat-value">{{ payroll_data|length }}</div>
+      <div class="mac-stat-sub">Staff with attendance logs this month</div>
     </div>
 
-
-    <div class="table-card">
-
-        <h2>Payroll Summary - {{ month }}</h2>
-
-        {% if payroll_data %}
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Present</th>
-                        <th>Absent</th>
-                        <th>Hours</th>
-                        <th>OT Hours</th>
-                        <th>Basic Pay</th>
-                        <th>OT Pay</th>
-                        <th>Total</th>
-                        <th>Action</th>
-                    </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                {% for employee in payroll_data %}
-
-                    <tr>
-
-                        <td>{{ employee.emp_id }}</td>
-
-                        <td>{{ employee.name }}</td>
-
-                        <td>{{ employee.type }}</td>
-
-                        <td>{{ employee.present_days }}</td>
-
-                        <td>{{ employee.absent_days }}</td>
-
-                        <td>
-                            {{ "%.2f"|format(employee.total_hours) }}
-                        </td>
-
-                        <td>
-                            {{ "%.2f"|format(employee.overtime_hours) }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(employee.basic_pay) }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(employee.overtime_pay) }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(employee.total_pay) }}
-                        </td>
-
-                        <td class="actions">
-
-                            <form
-                                method="POST"
-                                action="{{ url_for('save_payroll', emp_id=employee.emp_id, month=month) }}">
-
-                                <button
-                                    type="submit"
-                                    class="action-btn activate">
-
-                                    Save
-
-                                </button>
-
-                            </form>
-
-
-                            <a
-                                href="{{ url_for('payslip_page', emp_id=employee.emp_id, month=month) }}"
-                                class="action-btn history">
-
-                                Payslip
-
-                            </a>
-
-                        </td>
-
-                    </tr>
-
-                {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        {% else %}
-
-        <p>
-            No attendance data found for {{ month }}.
-        </p>
-
-        {% endif %}
-
+    <div class="mac-card">
+      <div class="mac-stat-label">TOTAL ESTIMATED PAYOUT</div>
+      <div class="mac-stat-value" style="color: #007aff;">₹{{ "%.2f"|format(total_payroll) }}</div>
+      <div class="mac-stat-sub">Combined basic + overtime pay</div>
     </div>
+  </div>
 
-</div>
-
-</body>
-
-</html>
+  <!-- Payroll Calculation Sheet -->
+  <div class="mac-table-wrap">
+    {% if payroll_data %}
+      <table class="mac-table">
+        <thead>
+          <tr>
+            <th>Emp ID</th>
+            <th>Employee</th>
+            <th>Type</th>
+            <th>Days (P / A)</th>
+            <th>Hours (OT)</th>
+            <th>Basic Pay (₹)</th>
+            <th>OT Pay (₹)</th>
+            <th>Total Pay (₹)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in payroll_data %}
+            <tr>
+              <td><strong>{{ row.emp_id }}</strong></td>
+              <td>{{ row.name }}</td>
+              <td><span class="mac-badge blue">{{ row.type }}</span></td>
+              <td>{{ row.present_days }}P / {{ row.absent_days }}A</td>
+              <td>
+                {{ "%.1f"|format(row.total_hours) }}h
+                {% if row.overtime_hours > 0 %}
+                  <span class="mac-badge orange">+{{ "%.1f"|format(row.overtime_hours) }}h</span>
+                {% endif %}
+              </td>
+              <td>₹{{ "%.2f"|format(row.basic_pay) }}</td>
+              <td>₹{{ "%.2f"|format(row.overtime_pay) }}</td>
+              <td><strong>₹{{ "%.2f"|format(row.total_pay) }}</strong></td>
+              <td>
+                <div class="mac-actions-cell">
+                  <form method="POST" action="{{ url_for('save_payroll', emp_id=row.emp_id, month=month) }}" style="display:inline;">
+                    <button type="submit" class="mac-btn mac-btn-sm mac-btn-primary">Save</button>
+                  </form>
+                  <a href="{{ url_for('payslip_page', emp_id=row.emp_id, month=month) }}" class="mac-btn mac-btn-sm">Payslip</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="mac-empty">No attendance logs found for {{ month }}. Record attendance first to compute payroll.</div>
+    {% endif %}
+  </div>
+{% endblock %}

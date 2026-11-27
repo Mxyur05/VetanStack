@@ -1,124 +1,114 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
+{% block title %}Payslip &middot; {{ employee[1] }} ({{ month }}){% endblock %}
+{% block page_heading %}Salary Payslip &middot; {{ month }}{% endblock %}
 
-<head>
+{% block toolbar_actions %}
+  <button type="button" onclick="window.print()" class="mac-btn mac-btn-primary">Print / Save PDF</button>
+  {% if session.get('role') == 'Employee' %}
+    <a href="{{ url_for('employee_portal') }}" class="mac-btn">&larr; Back to Portal</a>
+  {% else %}
+    <a href="{{ url_for('payroll', month=month) }}" class="mac-btn">&larr; Back</a>
+  {% endif %}
+{% endblock %}
 
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Payslip</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-</head>
-
-<body>
-
-<div class="sidebar">
-
-    <h2>Payroll System</h2>
-
-    <a href="/">Dashboard</a>
-    <a href="/employees">Employees</a>
-    <a href="/attendance">Attendance</a>
-    <a href="/payroll">Payroll</a>
-    <a href="/payroll/records">Payroll Records</a>
-    <a href="/logout">Logout</a>
-</div>
-
-
-<div class="main">
-
-    <div class="form-card payslip">
-
-        <h1>MONTHLY PAYSLIP</h1>
-
-        <p>
-            <strong>Payroll Month:</strong>
-            {{ month }}
-        </p>
-
-        <hr>
-
-        <p>
-            <strong>Employee ID:</strong>
-            {{ employee[0] }}
-        </p>
-
-        <p>
-            <strong>Name:</strong>
-            {{ employee[1] }}
-        </p>
-
-        <p>
-            <strong>Employee Type:</strong>
-            {{ employee[3] }}
-        </p>
-
-        <hr>
-
-        <p>
-            <strong>Present Days:</strong>
-            {{ present_days }}
-        </p>
-
-        <p>
-            <strong>Absent Days:</strong>
-            {{ absent_days }}
-        </p>
-
-        <p>
-            <strong>Working Hours:</strong>
-            {{ "%.2f"|format(total_hours) }}
-        </p>
-
-        <p>
-            <strong>Overtime Hours:</strong>
-            {{ "%.2f"|format(overtime_hours) }}
-        </p>
-
-        <hr>
-
-        <p>
-            <strong>Basic Pay:</strong>
-            ₹{{ "%.2f"|format(basic_pay) }}
-        </p>
-
-        <p>
-            <strong>Overtime Pay:</strong>
-            ₹{{ "%.2f"|format(overtime_pay) }}
-        </p>
-
-        <h2>
-            NET PAY:
-            ₹{{ "%.2f"|format(total_pay) }}
-        </h2>
-
-        <br>
-
-        <button
-            onclick="window.print()"
-            class="btn">
-
-            Print Payslip
-
-        </button>
-
-        <a
-            href="/payroll"
-            class="btn secondary">
-
-            Back
-
-        </a>
-
+{% block content %}
+  <div class="payslip-sheet">
+    <div class="payslip-header">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <img src="{{ url_for('static', filename='images/favicon.png', v=11) }}" alt="VetanStack Logo" style="width: 42px; height: 42px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--mac-border); padding: 3px;" />
+        <div>
+          <div style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em;">VetanStack Payroll System</div>
+          <div style="font-size: 12.5px; color: var(--mac-text-secondary); margin-top: 2px;">Official Monthly Compensation Statement</div>
+        </div>
+      </div>
+      <div style="text-align: right;">
+        <div style="font-size: 14px; font-weight: 700;">Pay Period: {{ month }}</div>
+        <div style="font-size: 12px; color: var(--mac-text-secondary);">Currency: Indian Rupee (INR)</div>
+      </div>
     </div>
 
-</div>
+    <div class="mac-grid-4" style="margin-bottom: 22px;">
+      <div>
+        <div class="mac-stat-label">EMPLOYEE NAME</div>
+        <div style="font-size: 14.5px; font-weight: 600;">{{ employee[1] }}</div>
+      </div>
+      <div>
+        <div class="mac-stat-label">EMPLOYEE ID</div>
+        <div style="font-size: 14.5px; font-weight: 600;">{{ employee[0] }}</div>
+      </div>
+      <div>
+        <div class="mac-stat-label">EMPLOYMENT TYPE</div>
+        <div style="font-size: 14.5px; font-weight: 600;">{{ employee[3] }}</div>
+      </div>
+      <div>
+        <div class="mac-stat-label">CONTRACT RATE</div>
+        <div style="font-size: 14.5px; font-weight: 600;">&#8377;{{ "%.2f"|format(employee[2]) }}{{ '/hr' if employee[3] == 'Part-Time' else '/mo' }}</div>
+      </div>
+    </div>
 
-</body>
+    <div class="mac-table-wrap">
+      <table class="mac-table">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Details</th>
+            <th style="text-align: right;">Amount / Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Attendance Summary</td>
+            <td>Present Days / Absent Days</td>
+            <td style="text-align: right;">{{ present_days }} Present &middot; {{ absent_days }} Absent</td>
+          </tr>
+          <tr>
+            <td>Total Logged Hours</td>
+            <td>Regular + Overtime Hours</td>
+            <td style="text-align: right;">{{ "%.1f"|format(total_hours) }} hrs ({{ "%.1f"|format(overtime_hours) }} hrs OT)</td>
+          </tr>
+          <tr>
+            <td>Basic Salary</td>
+            <td>{{ 'Hourly Rate x Total Hours' if employee[3] == 'Part-Time' else 'Fixed Monthly Base Pay' }}</td>
+            <td style="text-align: right;">&#8377;{{ "%.2f"|format(basic_pay) }}</td>
+          </tr>
+          <tr>
+            <td>Overtime Allowance</td>
+            <td>{{ "%.1f"|format(overtime_hours) }} hrs x &#8377;{{ "%.2f"|format(ot_rate|default(100.0)) }} / hr</td>
+            <td style="text-align: right;">&#8377;{{ "%.2f"|format(overtime_pay) }}</td>
+          </tr>
+          {% if pf_deduction|default(0) > 0 %}
+          <tr>
+            <td>Provident Fund (PF)</td>
+            <td>Statutory Employee Contribution</td>
+            <td style="text-align: right; color: #b91c1c;">-&#8377;{{ "%.2f"|format(pf_deduction) }}</td>
+          </tr>
+          {% endif %}
+          {% if pt_deduction|default(0) > 0 %}
+          <tr>
+            <td>Professional Tax (PT)</td>
+            <td>Monthly Statutory Tax</td>
+            <td style="text-align: right; color: #b91c1c;">-&#8377;{{ "%.2f"|format(pt_deduction) }}</td>
+          </tr>
+          {% endif %}
+          {% if tds_deduction|default(0) > 0 %}
+          <tr>
+            <td>TDS Income Tax</td>
+            <td>Tax Deducted at Source</td>
+            <td style="text-align: right; color: #b91c1c;">-&#8377;{{ "%.2f"|format(tds_deduction) }}</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
 
-</html>
+    <div class="payslip-net-box">
+      <div>
+        <div style="font-size: 12px; font-weight: 600; color: #005bb5; text-transform: uppercase;">Net Payable Amount</div>
+        <div style="font-size: 12px; color: var(--mac-text-secondary);">Disbursed via VetanStack Payroll</div>
+      </div>
+      <div style="font-size: 26px; font-weight: 700; color: #007aff; font-variant-numeric: tabular-nums;">
+        &#8377;{{ "%.2f"|format(net_payable|default(total_pay)) }}
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,348 +1,133 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
+{% block title %}Attendance · Payroll OS{% endblock %}
+{% block page_heading %}Attendance · {{ selected_date }}{% endblock %}
 
-<head>
+{% block toolbar_actions %}
+  <form method="GET" action="{{ url_for('attendance') }}" style="display: flex; gap: 6px; align-items: center;">
+    <input class="mac-input" type="date" name="date" value="{{ selected_date }}" />
+    <button type="submit" class="mac-btn">View Date</button>
+  </form>
+{% endblock %}
 
-    <meta charset="UTF-8">
+{% block content %}
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+  <div class="mac-filter-bar">
+    <div>
+      <div style="font-size: 13.5px; font-weight: 600;">Quick Bulk Attendance</div>
+      <div style="font-size: 11.5px; color: var(--mac-text-secondary);">Log all active staff as Present (8.0 hrs) for a date in one click</div>
+    </div>
+    <form method="POST" action="{{ url_for('bulk_attendance') }}" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <input class="mac-input" type="date" name="bulk_date" value="{{ today or '' }}" required style="width: auto;" />
+      <input class="mac-input" type="number" step="0.5" min="1" max="16" name="bulk_hours" value="8" style="width: 82px;" title="Hours" />
+      <button type="submit" class="mac-btn mac-btn-success">Mark All Active Present</button>
+    </form>
+  </div>
 
-    <title>Attendance</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-</head>
-
-
-<body>
-
-<div class="sidebar">
-
-    <h2>Payroll System</h2>
-
-    <a href="/">Dashboard</a>
-    <a href="/employees">Employees</a>
-    <a href="/attendance">Attendance</a>
-    <a href="/payroll">Payroll</a>
-    <a href="/payroll/records">Payslips</a>
-
-</div>
-
-
-<div class="main">
-
-    <h1>Attendance Management</h1>
-
-    <p class="subtitle">
-        Record and manage employee attendance
-    </p>
-
-
-    <!-- FLASH MESSAGES -->
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-
-        {% for category, message in messages %}
-
-            <div class="message {{ category }}">
-                {{ message }}
-            </div>
-
-        {% endfor %}
-
-    {% endwith %}
-
-
-    <!-- RECORD ATTENDANCE -->
-
-    <div class="form-card">
-
-        <h2>Record Attendance</h2>
-
-        <form method="POST"
-              action="/attendance/record">
-
-            <div class="form-row">
-
-                <div class="form-group">
-
-                    <label>Employee ID</label>
-
-                    <input
-                        type="text"
-                        name="emp_id"
-                        maxlength="20"
-                        required>
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Status</label>
-
-                    <select
-                        name="status"
-                        id="attendanceStatus"
-                        onchange="toggleHours()"
-                        required>
-
-                        <option value="">
-                            Select Status
-                        </option>
-
-                        <option value="Present">
-                            Present
-                        </option>
-
-                        <option value="Absent">
-                            Absent
-                        </option>
-
-                    </select>
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Working Hours</label>
-
-                    <input
-                        type="number"
-                        name="hours"
-                        id="hours"
-                        min="0"
-                        max="24"
-                        step="0.01"
-                        placeholder="0 - 24">
-
-                </div>
-
-            </div>
-
-
-            <button
-                type="submit"
-                class="btn">
-
-                Record Attendance
-
-            </button>
-
-        </form>
-
+  <!-- Daily Summary Stats -->
+  <div class="mac-grid-3">
+    <div class="mac-card">
+      <div class="mac-stat-label">PRESENT ON {{ selected_date }}</div>
+      <div class="mac-stat-value" style="color: #15803d;">{{ present_count }}</div>
     </div>
 
-
-    <!-- SUMMARY -->
-
-    <div class="cards">
-
-        <div class="card">
-
-            <h3>Present</h3>
-
-            <p>{{ present_count }}</p>
-
-        </div>
-
-
-        <div class="card">
-
-            <h3>Absent</h3>
-
-            <p>{{ absent_count }}</p>
-
-        </div>
-
-
-        <div class="card">
-
-            <h3>Overtime</h3>
-
-            <p>{{ overtime_count }}</p>
-
-        </div>
-
+    <div class="mac-card">
+      <div class="mac-stat-label">ABSENT ON {{ selected_date }}</div>
+      <div class="mac-stat-value" style="color: #b91c1c;">{{ absent_count }}</div>
     </div>
 
+    <div class="mac-card">
+      <div class="mac-stat-label">OVERTIME (&gt; 8 HRS)</div>
+      <div class="mac-stat-value" style="color: #007aff;">{{ overtime_count }}</div>
+    </div>
+  </div>
 
-    <!-- DATE FILTER -->
-
-    <div class="form-card">
-
-        <h2>View Attendance</h2>
-
-        <form method="GET"
-              action="/attendance"
-              class="search-form">
-
-            <input
-                type="date"
-                name="date"
-                value="{{ selected_date }}"
-                required>
-
-            <button
-                type="submit"
-                class="btn">
-
-                View
-
-            </button>
-
-        </form>
-
+  <!-- Record Today's Attendance -->
+  <div class="mac-card">
+    <div class="mac-card-header">
+      <span class="mac-card-title">Log Today's Attendance</span>
+      <span style="font-size: 12px; color: var(--mac-text-secondary);">Active employees only · Hours &gt; 8 count as overtime</span>
     </div>
 
+    <form method="POST" action="{{ url_for('record_attendance') }}" class="mac-form-row">
+      <div class="mac-field">
+        <label class="mac-label" for="emp_id">Employee ID</label>
+        <input class="mac-input" type="text" id="emp_id" name="emp_id" placeholder="e.g. EMP001" required />
+      </div>
 
-    <!-- ATTENDANCE TABLE -->
+      <div class="mac-field">
+        <label class="mac-label" for="status">Status</label>
+        <select class="mac-select" id="status" name="status" onchange="toggleAttHours(this.value)">
+          <option value="Present">Present</option>
+          <option value="Absent">Absent</option>
+        </select>
+      </div>
 
-    <div class="table-card">
+      <div class="mac-field">
+        <label class="mac-label" for="hours">Hours Worked (0–24)</label>
+        <input class="mac-input" type="number" step="0.5" min="0" max="24" id="hours" name="hours" value="8" required />
+      </div>
 
-        <h2>
-            Attendance for {{ selected_date }}
-        </h2>
+      <div>
+        <button type="submit" class="mac-btn mac-btn-primary" style="width: 100%;">Record Attendance</button>
+      </div>
+    </form>
+  </div>
 
+  <!-- Attendance Records Table -->
+  <div class="mac-table-wrap">
+    {% if records %}
+      <table class="mac-table">
+        <thead>
+          <tr>
+            <th>Emp ID</th>
+            <th>Employee Name</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Hours</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td><strong>{{ r[1] }}</strong></td>
+              <td>{{ r[2] }}</td>
+              <td>{{ r[3] }}</td>
+              <td>{{ r[4] }}</td>
+              <td>
+                <span class="mac-badge {{ 'present' if r[5] == 'Present' else 'absent' }}">{{ r[5] }}</span>
+              </td>
+              <td>
+                {{ "%.1f"|format(r[6]) }} hrs
+                {% if r[5] == 'Present' and r[6] > 8 %}
+                  <span class="mac-badge orange" style="margin-left: 4px;">+{{ "%.1f"|format(r[6] - 8) }}h OT</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('update_attendance', record_id=r[0]) }}" class="mac-btn mac-btn-sm">Edit</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="mac-empty">No attendance records found for {{ selected_date }}.</div>
+    {% endif %}
+  </div>
+{% endblock %}
 
-        {% if records %}
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-
-                    <tr>
-
-                        <th>ID</th>
-                        <th>Employee ID</th>
-                        <th>Name</th>
-                        <th>Date</th>
-                        <th>Time</th>
-                        <th>Status</th>
-                        <th>Hours</th>
-                        <th>Overtime</th>
-                        <th>Action</th>
-
-                    </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                {% for record in records %}
-
-                    <tr>
-
-                        <td>{{ record[0] }}</td>
-
-                        <td>{{ record[1] }}</td>
-
-                        <td>{{ record[2] }}</td>
-
-                        <td>{{ record[3] }}</td>
-
-                        <td>{{ record[4] }}</td>
-
-                        <td>
-
-                            {% if record[5] == "Present" %}
-
-                                <span class="status active">
-                                    Present
-                                </span>
-
-                            {% else %}
-
-                                <span class="status inactive">
-                                    Absent
-                                </span>
-
-                            {% endif %}
-
-                        </td>
-
-                        <td>
-                            {{ record[6] }}
-                        </td>
-
-                        <td>
-
-                            {% if record[5] == "Present" and record[6] > 8 %}
-
-                                {{ "%.2f"|format(record[6] - 8) }}
-
-                            {% else %}
-
-                                0
-
-                            {% endif %}
-
-                        </td>
-
-                        <td>
-
-                            <a
-                                href="{{ url_for('update_attendance', record_id=record[0]) }}"
-                                class="action-btn edit">
-
-                                Edit
-
-                            </a>
-
-                        </td>
-
-                    </tr>
-
-                {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        {% else %}
-
-            <p>No attendance records found for this date.</p>
-
-        {% endif %}
-
-    </div>
-
-</div>
-
-
+{% block scripts %}
 <script>
-
-function toggleHours() {
-
-    const status =
-        document.getElementById("attendanceStatus").value;
-
-    const hours =
-        document.getElementById("hours");
-
-    if (status === "Absent") {
-
-        hours.value = 0;
-        hours.disabled = true;
-
+  function toggleAttHours(status) {
+    const hoursInput = document.getElementById('hours');
+    if (status === 'Absent') {
+      hoursInput.value = 0;
+      hoursInput.readOnly = true;
     } else {
-
-        hours.disabled = false;
-        hours.value = "";
-
+      hoursInput.readOnly = false;
+      if (hoursInput.value == 0) hoursInput.value = 8;
     }
-}
-
+  }
 </script>
-
-</body>
-
-</html>
+{% endblock %}

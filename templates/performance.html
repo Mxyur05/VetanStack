@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Employee Performance &middot; Payroll System{% endblock %}
+{% block page_heading %}Employee Performance{% endblock %}
+
+{% block toolbar_actions %}
+  <form method="GET" action="{{ url_for('performance') }}" style="display: flex; gap: 6px; align-items: center;">
+    <input class="mac-input" type="month" name="month" value="{{ month }}" />
+    <button type="submit" class="mac-btn">Filter Month</button>
+    {% if month %}
+      <a href="{{ url_for('performance') }}" class="mac-btn">All Time</a>
+    {% endif %}
+  </form>
+  <a href="{{ url_for('export_performance_csv', month=month) }}" class="mac-btn">Export CSV</a>
+{% endblock %}
+
+{% block content %}
+  {% if eotm %}
+    <div class="eotm-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <div class="eotm-crown">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+          </div>
+          <div>
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: #b45309; text-transform: uppercase;">
+              Employee of the Month &middot; {{ eotm_period }}
+            </div>
+            <div style="font-size: 21px; font-weight: 750; color: #1d1d1f;">
+              {{ eotm.name }} <span style="font-size: 13.5px; font-weight: 500; color: var(--mac-text-secondary);">({{ eotm.emp_id }} &middot; {{ eotm.type }})</span>
+            </div>
+            <div style="font-size: 12.5px; color: #15803d; font-weight: 600;">
+              &#9733; {{ eotm.reason }} &middot; {{ eotm.attendance_rate }}% Attendance &middot; {{ "%.1f"|format(eotm.total_hours) }}h Logged (+{{ "%.1f"|format(eotm.overtime_hours) }}h OT)
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="mac-badge active" style="font-size: 13px; padding: 5px 12px;">Score: {{ eotm.score }} / 100</span>
+          <a href="{{ url_for('employee_history', emp_id=eotm.emp_id) }}" class="mac-btn mac-btn-sm">View Dossier</a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="mac-grid-3">
+    <div class="mac-card">
+      <div class="mac-stat-label">TOP PERFORMER</div>
+      <div class="mac-stat-value" style="color: #007aff;">{{ top_performer }}</div>
+      <div class="mac-stat-sub">{{ 'Period: ' + month if month else 'Across all recorded logs' }}</div>
+    </div>
+
+    <div class="mac-card">
+      <div class="mac-stat-label">AVERAGE ATTENDANCE RATE</div>
+      <div class="mac-stat-value" style="color: #15803d;">{{ avg_attendance }}%</div>
+      <div class="mac-stat-sub">Presence consistency across active logs</div>
+    </div>
+
+    <div class="mac-card">
+      <div class="mac-stat-label">TOTAL OVERTIME LOGGED</div>
+      <div class="mac-stat-value">{{ "%.1f"|format(total_ot_hours) }} hrs</div>
+      <div class="mac-stat-sub">Extra hours beyond standard 8h shifts</div>
+    </div>
+  </div>
+
+  <div class="mac-table-wrap">
+    {% if performance_data %}
+      <table class="mac-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Emp ID</th>
+            <th>Employee</th>
+            <th>Attendance Rate</th>
+            <th>Days (P / A)</th>
+            <th>Total / Avg Hrs</th>
+            <th>Overtime</th>
+            <th>Score</th>
+            <th>Rating</th>
+            <th>Dossier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in performance_data %}
+            <tr>
+              <td><strong>#{{ loop.index }}</strong></td>
+              <td><strong>{{ p.emp_id }}</strong></td>
+              <td>
+                {{ p.name }}
+                <div style="font-size: 11px; color: var(--mac-text-secondary);">{{ p.type }} &middot; {{ p.status }}</div>
+              </td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <div style="width: 72px; height: 6px; background: rgba(0,0,0,0.08); border-radius: 999px; overflow: hidden;">
+                    <div class="mac-progress-fill" style="width: {{ p.attendance_rate }}%;"></div>
+                  </div>
+                  <span>{{ p.attendance_rate }}%</span>
+                </div>
+              </td>
+              <td>{{ p.present_days }}P / {{ p.absent_days }}A</td>
+              <td>{{ "%.1f"|format(p.total_hours) }}h ({{ p.avg_daily_hours }}h/day)</td>
+              <td>{{ "%.1f"|format(p.overtime_hours) }} hrs</td>
+              <td><strong>{{ p.score }} / 100</strong></td>
+              <td><span class="mac-badge {{ p.badge_class }}">{{ p.rating }}</span></td>
+              <td>
+                <a href="{{ url_for('employee_history', emp_id=p.emp_id) }}" class="mac-btn mac-btn-sm">History</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="mac-empty">No employee performance records available.</div>
+    {% endif %}
+  </div>
+{% endblock %}

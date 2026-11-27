@@ -1,120 +1,156 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
+{% block title %}Payroll Ledger &middot; Payroll System{% endblock %}
+{% block page_heading %}Payroll Ledger{% endblock %}
 
-<head>
+{% block toolbar_actions %}
+  <form method="GET" action="{{ url_for('payroll_records') }}" style="display: flex; gap: 6px; align-items: center;">
+    <input class="mac-input" type="month" name="month" value="{{ month }}" />
+    <button type="submit" class="mac-btn">Filter Period</button>
+    {% if month %}
+      <a href="{{ url_for('payroll_records') }}" class="mac-btn">All Records</a>
+    {% endif %}
+  </form>
+  <a href="{{ url_for('export_payroll_csv', month=month) }}" class="mac-btn">Export CSV</a>
+  <a href="{{ url_for('payroll') }}" class="mac-btn mac-btn-primary">Run Payroll</a>
+{% endblock %}
 
-    <meta charset="UTF-8">
+{% block content %}
+  <div class="mac-table-wrap">
+    {% if records %}
+      <table class="mac-table">
+        <thead>
+          <tr>
+            <th>Emp ID</th>
+            <th>Employee</th>
+            <th>Period</th>
+            <th>Attendance</th>
+            <th>Hours (OT)</th>
+            <th>Basic Pay</th>
+            <th>Overtime Pay</th>
+            <th>Total Salary</th>
+            <th>Payslip</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td><strong>{{ r.emp_id }}</strong></td>
+              <td>
+                {{ r.name }}
+                <div style="font-size: 11px; color: var(--mac-text-secondary);">{{ r.type }}</div>
+              </td>
+              <td><span class="mac-badge blue">{{ r.month }}</span></td>
+              <td>{{ r.present_days }}P / {{ r.absent_days }}A</td>
+              <td>
+                {{ "%.1f"|format(r.total_hours) }}h
+                {% if r.overtime_hours > 0 %}
+                  <span class="mac-badge orange" style="margin-left: 4px;">+{{ "%.1f"|format(r.overtime_hours) }}h</span>
+                {% endif %}
+              </td>
+              <td>&#8377;{{ "%.2f"|format(r.basic_pay) }}</td>
+              <td>&#8377;{{ "%.2f"|format(r.overtime_pay) }}</td>
+              <td><strong>&#8377;{{ "%.2f"|format(r.total_pay) }}</strong></td>
+              <td>
+                <a href="{{ url_for('payslip_page', emp_id=r.emp_id, month=r.month) }}" class="mac-btn mac-btn-sm">Payslip</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4">TOTAL SALARY DISBURSED ({{ records|length }} RECORD{{ 'S' if records|length != 1 else '' }})</td>
+            <td>{{ "%.1f"|format(total_hours_sum) }}h (+{{ "%.1f"|format(total_ot_sum) }}h OT)</td>
+            <td>&#8377;{{ "%.2f"|format(total_basic_pay) }}</td>
+            <td>&#8377;{{ "%.2f"|format(total_overtime_pay) }}</td>
+            <td style="color: #007aff; font-size: 15px;">&#8377;{{ "%.2f"|format(grand_total_salary) }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    {% else %}
+      <div class="mac-empty">No saved payroll records found{{ ' for ' + month if month else '' }}. Run payroll and click Save to populate the ledger.</div>
+    {% endif %}
+  </div>
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Payroll Records</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-</head>
-
-<body>
-
-<div class="sidebar">
-
-    <h2>Payroll System</h2>
-
-    <a href="/">Dashboard</a>
-    <a href="/employees">Employees</a>
-    <a href="/attendance">Attendance</a>
-    <a href="/payroll">Payroll</a>
-    <a href="/payroll/records">Payroll Records</a>
-    <a href="/logout">Logout</a>
-</div>
-
-
-<div class="main">
-
-    <h1>Payroll Records</h1>
-
-    <p class="subtitle">
-        Saved monthly payroll records
-    </p>
-
-
-    <div class="table-card">
-
-        {% if records %}
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-
-                    <tr>
-
-                        <th>Employee ID</th>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Month</th>
-                        <th>Basic Pay</th>
-                        <th>OT Hours</th>
-                        <th>OT Pay</th>
-                        <th>Total Pay</th>
-
-                    </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                {% for record in records %}
-
-                    <tr>
-
-                        <td>{{ record[0] }}</td>
-                        <td>{{ record[1] }}</td>
-                        <td>{{ record[2] }}</td>
-
-                        <td>
-                            {{ record[3].strftime("%Y-%m") }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(record[4]) }}
-                        </td>
-
-                        <td>
-                            {{ "%.2f"|format(record[5]) }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(record[6]) }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(record[7]) }}
-                        </td>
-
-                    </tr>
-
-                {% endfor %}
-
-                </tbody>
-
-            </table>
-
+  <div class="mac-grid-2">
+    <div class="eotm-card">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <div class="eotm-crown">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+          </div>
+          <div>
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: #b45309; text-transform: uppercase;">
+              Employee of the Month &middot; {{ eotm_period }}
+            </div>
+            {% if eotm %}
+              <div style="font-size: 20px; font-weight: 750; color: #1d1d1f; margin-top: 2px;">
+                {{ eotm.name }} <span style="font-size: 13px; font-weight: 500; color: var(--mac-text-secondary);">({{ eotm.emp_id }})</span>
+              </div>
+              <div style="font-size: 12px; color: #15803d; font-weight: 600; margin-top: 2px;">
+                &#9733; {{ eotm.reason }}
+              </div>
+            {% else %}
+              <div style="font-size: 16px; font-weight: 600; margin-top: 4px;">No attendance data yet</div>
+            {% endif %}
+          </div>
         </div>
-
-        {% else %}
-
-            <p>No payroll records found.</p>
-
+        {% if eotm %}
+          <span class="mac-badge active">{{ eotm.score }} / 100 Pts</span>
         {% endif %}
+      </div>
 
+      {% if eotm %}
+        <div class="eotm-metrics">
+          <div class="eotm-metric-box">
+            <div class="mac-stat-label">ATTENDANCE</div>
+            <div style="font-size: 16px; font-weight: 700; color: #15803d;">{{ eotm.attendance_rate }}%</div>
+            <div style="font-size: 11px; color: var(--mac-text-secondary);">{{ eotm.present_days }}P / {{ eotm.absent_days }}A</div>
+          </div>
+          <div class="eotm-metric-box">
+            <div class="mac-stat-label">HOURS &amp; OT</div>
+            <div style="font-size: 16px; font-weight: 700;">{{ "%.1f"|format(eotm.total_hours) }}h</div>
+            <div style="font-size: 11px; color: var(--mac-text-secondary);">+{{ "%.1f"|format(eotm.overtime_hours) }}h overtime</div>
+          </div>
+          <div class="eotm-metric-box">
+            <div class="mac-stat-label">PERIOD EARNINGS</div>
+            <div style="font-size: 16px; font-weight: 700; color: #007aff;">&#8377;{{ "%.0f"|format(eotm.period_pay) }}</div>
+            <div style="font-size: 11px; color: var(--mac-text-secondary);">{{ eotm.type }}</div>
+          </div>
+        </div>
+      {% endif %}
     </div>
 
-</div>
+    <div class="mac-card">
+      <div class="mac-card-header">
+        <div>
+          <span class="mac-card-title">Employee Performance Overview</span>
+          <div style="font-size: 11.5px; color: var(--mac-text-secondary);">Ranked by attendance consistency &amp; shift hours</div>
+        </div>
+        <a href="{{ url_for('performance', month=month) }}" class="mac-btn mac-btn-sm">Full Report &rarr;</a>
+      </div>
 
-</body>
-
-</html>
+      {% if ledger_performance %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          {% for p in ledger_performance[:5] %}
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 9px; background: rgba(245, 247, 246, 0.85);">
+              <div style="min-width: 110px;">
+                <div style="font-size: 13px; font-weight: 600;">{{ p.name }}</div>
+                <div style="font-size: 11px; color: var(--mac-text-secondary);">{{ p.emp_id }} &middot; {{ p.present_days }}P/{{ p.absent_days }}A</div>
+              </div>
+              <div style="flex: 1; display: flex; align-items: center; gap: 8px;">
+                <div style="flex: 1; height: 6px; background: rgba(0,0,0,0.08); border-radius: 999px; overflow: hidden;">
+                  <div class="mac-progress-fill" style="width: {{ p.score }}%;"></div>
+                </div>
+                <span style="font-size: 12px; font-weight: 600; min-width: 44px; text-align: right;">{{ p.score }}%</span>
+              </div>
+              <span class="mac-badge {{ p.badge_class }}">{{ p.rating }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="mac-empty">No performance metrics available yet.</div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Leave &amp; Holiday Calendar &middot; VetanStack{% endblock %}
+{% block page_heading %}Leave &amp; Holiday Calendar{% endblock %}
+
+{% block content %}
+  <div class="mac-card">
+    <div class="mac-card-header">
+      <span class="mac-card-title">Log Leave or Company Holiday</span>
+      <span class="mac-badge blue">Auto-Synced with Attendance</span>
+    </div>
+    <form method="POST" action="{{ url_for('leaves') }}" class="mac-form-row">
+      <div class="mac-field">
+        <label class="mac-label">Employee / Scope</label>
+        <select class="mac-select" name="emp_id" required>
+          <option value="ALL_HOLIDAY">Company-Wide Public Holiday</option>
+          {% for emp in employees %}
+            <option value="{{ emp[0] }}">{{ emp[0] }} &middot; {{ emp[1] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mac-field">
+        <label class="mac-label">Category</label>
+        <select class="mac-select" name="leave_type" required>
+          <option value="Paid Time Off">Paid Time Off</option>
+          <option value="Sick Leave">Sick Leave</option>
+          <option value="Casual Leave">Casual Leave</option>
+          <option value="Public Holiday">Public Holiday</option>
+        </select>
+      </div>
+      <div class="mac-field">
+        <label class="mac-label">Start Date</label>
+        <input class="mac-input" type="date" name="start_date" required />
+      </div>
+      <div class="mac-field">
+        <label class="mac-label">End Date</label>
+        <input class="mac-input" type="date" name="end_date" required />
+      </div>
+      <div class="mac-field">
+        <label class="mac-label">Reason / Holiday Name</label>
+        <input class="mac-input" type="text" name="reason" placeholder="e.g. Medical leave or Diwali" required />
+      </div>
+      <div>
+        <button type="submit" class="mac-btn mac-btn-primary" style="width: 100%;">Save Entry</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="mac-table-wrap">
+    {% if leave_rows %}
+      <table class="mac-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Employee</th>
+            <th>Category</th>
+            <th>Period</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lv in leave_rows %}
+            <tr>
+              <td>#{{ lv[0] }}</td>
+              <td><strong>{{ lv[1] }}</strong></td>
+              <td><span class="mac-badge blue">{{ lv[2] }}</span></td>
+              <td>{{ lv[3] }} &rarr; {{ lv[4] }}</td>
+              <td>{{ lv[5] }}</td>
+              <td>
+                <span class="mac-badge {% if lv[6] == 'Approved' %}active{% elif lv[6] == 'Rejected' %}inactive{% else %}orange{% endif %}">
+                  {{ lv[6] }}
+                </span>
+              </td>
+              <td>
+                <div class="mac-actions-cell">
+                  {% if lv[6] != 'Approved' %}
+                    <form method="POST" action="{{ url_for('update_leave_status', leave_id=lv[0], new_status='Approved') }}" style="display:inline;">
+                      <button type="submit" class="mac-btn mac-btn-success mac-btn-sm">Approve</button>
+                    </form>
+                  {% endif %}
+                  {% if lv[6] != 'Rejected' %}
+                    <form method="POST" action="{{ url_for('update_leave_status', leave_id=lv[0], new_status='Rejected') }}" style="display:inline;">
+                      <button type="submit" class="mac-btn mac-btn-danger mac-btn-sm">Reject</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="mac-empty">No leaves or company holidays scheduled yet.</div>
+    {% endif %}
+  </div>
+{% endblock %}

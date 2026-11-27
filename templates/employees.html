@@ -1,335 +1,143 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
+{% block title %}Employees · Payroll OS{% endblock %}
+{% block page_heading %}Employees{% endblock %}
 
-<head>
+{% block toolbar_actions %}
+  <form method="GET" action="{{ url_for('employees') }}" style="display: flex; gap: 6px; align-items: center;">
+    <input class="mac-input" type="text" name="search" value="{{ search }}" placeholder="Search ID or name..." style="width: 210px;" />
+    <button type="submit" class="mac-btn">Search</button>
+    {% if search %}
+      <a href="{{ url_for('employees') }}" class="mac-btn">Clear</a>
+    {% endif %}
+  </form>
+{% endblock %}
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Employees</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-</head>
-
-<body>
-
-<div class="sidebar">
-
-    <h2>Payroll System</h2>
-
-    <a href="/">Dashboard</a>
-    <a href="/employees">Employees</a>
-    <a href="/attendance">Attendance</a>
-    <a href="/payroll">Payroll</a>
-    <a href="/payroll/records">Payslips</a>
-    <a href="/logout">Logout</a>
-</div>
-
-
-<div class="main">
-
-    <h1>Employee Management</h1>
-
-    <p class="subtitle">
-        Manage employees and employee records
-    </p>
-
-
-    <!-- FLASH MESSAGES -->
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-
-        {% for category, message in messages %}
-
-            <div class="message {{ category }}">
-                {{ message }}
-            </div>
-
-        {% endfor %}
-
-    {% endwith %}
-
-
-    <!-- ADD EMPLOYEE -->
-
-    <div class="form-card">
-
-        <h2>Add Employee</h2>
-
-        <form method="POST"
-              action="/employees">
-
-            <div class="form-row">
-
-                <div class="form-group">
-
-                    <label>Employee ID</label>
-
-                    <input
-                        type="text"
-                        name="emp_id"
-                        maxlength="20"
-                        required>
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Employee Name</label>
-
-                    <input
-                        type="text"
-                        name="name"
-                        maxlength="100"
-                        required>
-
-                </div>
-
-            </div>
-
-
-            <div class="form-row">
-
-                <div class="form-group">
-
-                    <label>Pay</label>
-
-                    <input
-                        type="number"
-                        name="pay"
-                        min="0.01"
-                        step="0.01"
-                        required>
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Employee Type</label>
-
-                    <select name="type" required>
-
-                        <option value="">
-                            Select Type
-                        </option>
-
-                        <option value="Full-Time">
-                            Full-Time
-                        </option>
-
-                        <option value="Part-Time">
-                            Part-Time
-                        </option>
-
-                    </select>
-
-                </div>
-
-            </div>
-
-
-            <button
-                type="submit"
-                class="btn">
-
-                Add Employee
-
-            </button>
-
-        </form>
-
+{% block content %}
+  <!-- Add New Employee Sheet -->
+  <div class="mac-card">
+    <div class="mac-card-header">
+      <span class="mac-card-title">Add New Employee</span>
+      <span style="font-size: 12px; color: var(--mac-text-secondary);">Full-Time = Monthly Base · Part-Time = Hourly Rate</span>
     </div>
 
+    <form method="POST" action="{{ url_for('employees') }}" class="mac-form-row">
+      <div class="mac-field">
+        <label class="mac-label" for="emp_id">Employee ID</label>
+        <input class="mac-input" type="text" id="emp_id" name="emp_id" maxlength="20" placeholder="e.g. EMP001" required />
+      </div>
 
-    <!-- SEARCH -->
+      <div class="mac-field">
+        <label class="mac-label" for="name">Full Name</label>
+        <input class="mac-input" type="text" id="name" name="name" maxlength="100" placeholder="e.g. Aarav Sharma" required />
+      </div>
 
-    <div class="form-card">
+      <div class="mac-field">
+        <label class="mac-label" for="pay">Base Pay / Hourly Rate (₹)</label>
+        <input class="mac-input" type="number" step="0.01" min="0.01" id="pay" name="pay" placeholder="e.g. 35000" required />
+      </div>
 
-        <h2>Search Employee</h2>
+      <div class="mac-field">
+        <label class="mac-label" for="type">Employment Type</label>
+        <select class="mac-select" id="type" name="type" required>
+          <option value="Full-Time">Full-Time</option>
+          <option value="Part-Time">Part-Time</option>
+        </select>
+      </div>
 
-        <form method="GET"
-              action="/employees"
-              class="search-form">
+      <div>
+        <button type="submit" class="mac-btn mac-btn-primary" style="width: 100%;">+ Add Employee</button>
+      </div>
+    </form>
+  </div>
 
-            <input
-                type="text"
-                name="search"
-                value="{{ search }}"
-                placeholder="Search by Employee ID or Name">
-
-            <button
-                type="submit"
-                class="btn">
-
-                Search
-
-            </button>
-
-            <a
-                href="/employees"
-                class="btn secondary">
-
-                Clear
-
-            </a>
-
-        </form>
-
+  <!-- Finder Employee Table -->
+  
+  <div class="mac-filter-bar">
+    <div style="flex: 1; min-width: 210px; max-width: 340px;">
+      <input class="mac-input" type="search" id="empLiveSearch" placeholder="Search by employee ID, name, or type..." oninput="filterEmployeesTable()" />
     </div>
-
-
-    <!-- EMPLOYEE TABLE -->
-
-    <div class="table-card">
-
-        <h2>Employee List</h2>
-
-
-        {% if employees %}
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-
-                    <tr>
-
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Pay</th>
-                        <th>Type</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-
-                    </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                {% for employee in employees %}
-
-                    <tr>
-
-                        <td>
-                            {{ employee[0] }}
-                        </td>
-
-                        <td>
-                            {{ employee[1] }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(employee[2]) }}
-                        </td>
-
-                        <td>
-                            {{ employee[3] }}
-                        </td>
-
-                        <td>
-
-                            {% if employee[4] == "Active" %}
-
-                                <span class="status active">
-                                    Active
-                                </span>
-
-                            {% else %}
-
-                                <span class="status inactive">
-                                    Inactive
-                                </span>
-
-                            {% endif %}
-
-                        </td>
-
-
-                        <td class="actions">
-
-                            <a
-                                href="{{ url_for('edit_employee', emp_id=employee[0]) }}"
-                                class="action-btn edit">
-
-                                Edit
-
-                            </a>
-
-
-                            <a
-                                href="{{ url_for('employee_history', emp_id=employee[0]) }}"
-                                class="action-btn history">
-
-                                History
-
-                            </a>
-
-
-                            {% if employee[4] == "Active" %}
-
-                                <form
-                                    method="POST"
-                                    action="{{ url_for('deactivate_employee', emp_id=employee[0]) }}"
-                                    onsubmit="return confirm('Deactivate this employee?');">
-
-                                    <button
-                                        type="submit"
-                                        class="action-btn deactivate">
-
-                                        Deactivate
-
-                                    </button>
-
-                                </form>
-
-                            {% else %}
-
-                                <form
-                                    method="POST"
-                                    action="{{ url_for('activate_employee', emp_id=employee[0]) }}"
-                                    onsubmit="return confirm('Activate this employee?');">
-
-                                    <button
-                                        type="submit"
-                                        class="action-btn activate">
-
-                                        Activate
-
-                                    </button>
-
-                                </form>
-
-                            {% endif %}
-
-                        </td>
-
-                    </tr>
-
-                {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        {% else %}
-
-            <p>No employees found.</p>
-
-        {% endif %}
-
+    <div class="mac-pill-group" id="empFilterPills">
+      <button type="button" class="mac-filter-pill active" data-filter="all" onclick="setEmpFilter('all', this)">All</button>
+      <button type="button" class="mac-filter-pill" data-filter="active" onclick="setEmpFilter('active', this)">Active</button>
+      <button type="button" class="mac-filter-pill" data-filter="inactive" onclick="setEmpFilter('inactive', this)">Inactive</button>
+      <button type="button" class="mac-filter-pill" data-filter="full-time" onclick="setEmpFilter('full-time', this)">Full-Time</button>
+      <button type="button" class="mac-filter-pill" data-filter="part-time" onclick="setEmpFilter('part-time', this)">Part-Time</button>
     </div>
+  </div>
 
-</div>
+  <div class="mac-table-wrap">
+    {% if employees %}
+      <table class="mac-table">
+        <thead>
+          <tr>
+            <th>Emp ID</th>
+            <th>Name</th>
+            <th>Pay Rate (₹)</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for emp in employees %}
+            <tr>
+              <td><strong>{{ emp[0] }}</strong></td>
+              <td>{{ emp[1] }}</td>
+              <td>
+                ₹{{ "%.2f"|format(emp[2]) }}
+                <span style="font-size: 11px; color: var(--mac-text-secondary);">
+                  {{ '/hr' if emp[3] == 'Part-Time' else '/mo' }}
+                </span>
+              </td>
+              <td><span class="mac-badge blue">{{ emp[3] }}</span></td>
+              <td>
+                <span class="mac-badge {{ 'active' if emp[4] == 'Active' else 'inactive' }}">
+                  {{ emp[4] }}
+                </span>
+              </td>
+              <td>
+                <div class="mac-actions-cell">
+                  <a href="{{ url_for('preview_employee_portal', emp_id=emp[0]) }}" class="mac-btn mac-btn-sm">History</a>
+                  <a href="{{ url_for('edit_employee', emp_id=emp[0]) }}" class="mac-btn mac-btn-sm">Edit</a>
 
-</body>
+                  {% if emp[4] == 'Active' %}
+                    <form method="POST" action="{{ url_for('deactivate_employee', emp_id=emp[0]) }}" style="display:inline;">
+                      <button type="submit" class="mac-btn mac-btn-sm mac-btn-danger">Deactivate</button>
+                    </form>
+                  {% else %}
+                    <form method="POST" action="{{ url_for('activate_employee', emp_id=emp[0]) }}" style="display:inline;">
+                      <button type="submit" class="mac-btn mac-btn-sm mac-btn-success">Activate</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="mac-empty">No employees found matching your filter.</div>
+    {% endif %}
+  </div>
+{% endblock %}
 
-</html>
+{% block scripts %}
+<script>
+  let currentEmpFilter = 'all';
+  function setEmpFilter(filterVal, btnEl) {
+    currentEmpFilter = filterVal;
+    document.querySelectorAll('#empFilterPills .mac-filter-pill').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    filterEmployeesTable();
+  }
+  function filterEmployeesTable() {
+    const q = (document.getElementById('empLiveSearch')?.value || '').toLowerCase().trim();
+    document.querySelectorAll('.mac-table tbody tr').forEach(row => {
+      const text = row.innerText.toLowerCase();
+      const matchesQuery = !q || text.includes(q);
+      const matchesPill = currentEmpFilter === 'all' || text.includes(currentEmpFilter);
+      row.style.display = (matchesQuery && matchesPill) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

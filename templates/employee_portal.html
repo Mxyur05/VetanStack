@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}My Portal &middot; {{ employee[1] }}{% endblock %}
+{% block page_heading %}Employee Self-Service Portal{% endblock %}
+
+{% block content %}
+  <div class="mac-grid-4">
+    <div class="mac-card">
+      <div class="mac-stat-label">EMPLOYEE PROFILE</div>
+      <div style="font-size: 18px; font-weight: 700;">{{ employee[1] }}</div>
+      <div class="mac-stat-sub">{{ employee[0] }} &middot; {{ employee[3] }}</div>
+    </div>
+
+    <div class="mac-card">
+      <div class="mac-stat-label">ATTENDANCE RATE</div>
+      <div class="mac-stat-value" style="color: #15803d;">{{ stats.attendance_rate }}%</div>
+      <div class="mac-stat-sub">{{ stats.present_days }} Present &middot; {{ stats.absent_days }} Absent</div>
+    </div>
+
+    <div class="mac-card">
+      <div class="mac-stat-label">PERFORMANCE SCORE</div>
+      <div class="mac-stat-value" style="color: #007aff;">{{ stats.score }} / 100</div>
+      <div class="mac-stat-sub">Rating: {{ stats.rating }}</div>
+    </div>
+
+    <div class="mac-card">
+      <div class="mac-stat-label">LOGGED HOURS (OT)</div>
+      <div class="mac-stat-value">{{ "%.1f"|format(stats.total_hours) }}h</div>
+      <div class="mac-stat-sub">+{{ "%.1f"|format(stats.overtime_hours) }}h overtime</div>
+    </div>
+  </div>
+
+  <div class="mac-grid-2">
+    <!-- Apply for Leave -->
+    <div class="mac-card">
+      <div class="mac-card-header">
+        <span class="mac-card-title">Request Leave / Time Off</span>
+        <span class="mac-badge blue">Self-Service</span>
+      </div>
+      <form method="POST" action="{{ url_for('leaves') }}" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" name="emp_id" value="{{ employee[0] }}" />
+        <div class="mac-form-row">
+          <div class="mac-field">
+            <label class="mac-label">Leave Type</label>
+            <select class="mac-select" name="leave_type" required>
+              <option value="Casual Leave">Casual Leave</option>
+              <option value="Sick Leave">Sick Leave</option>
+              <option value="Paid Time Off">Paid Time Off</option>
+            </select>
+          </div>
+          <div class="mac-field">
+            <label class="mac-label">Start Date</label>
+            <input class="mac-input" type="date" name="start_date" required />
+          </div>
+          <div class="mac-field">
+            <label class="mac-label">End Date</label>
+            <input class="mac-input" type="date" name="end_date" required />
+          </div>
+        </div>
+        <div class="mac-field">
+          <label class="mac-label">Reason</label>
+          <input class="mac-input" type="text" name="reason" placeholder="Brief note for HR approval" required />
+        </div>
+        <button type="submit" class="mac-btn mac-btn-primary">Submit Leave Request</button>
+      </form>
+    </div>
+
+    <!-- My Leave Status -->
+    <div class="mac-card">
+      <div class="mac-card-header">
+        <span class="mac-card-title">My Leave Requests</span>
+      </div>
+      {% if my_leaves %}
+        <div class="mac-table-wrap">
+          <table class="mac-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Dates</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for lv in my_leaves %}
+                <tr>
+                  <td><strong>{{ lv[2] }}</strong><div style="font-size: 11px; color: var(--mac-text-secondary);">{{ lv[5] }}</div></td>
+                  <td>{{ lv[3] }} to {{ lv[4] }}</td>
+                  <td>
+                    <span class="mac-badge {% if lv[6] == 'Approved' %}active{% elif lv[6] == 'Rejected' %}inactive{% else %}orange{% endif %}">
+                      {{ lv[6] }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="mac-empty">No leave requests submitted yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- My Payslips -->
+  <div class="mac-card">
+    <div class="mac-card-header">
+      <span class="mac-card-title">My Monthly Payslips</span>
+      <span class="mac-badge active">PDF Ready</span>
+    </div>
+    {% if my_payslips %}
+      <div class="mac-table-wrap">
+        <table class="mac-table">
+          <thead>
+            <tr>
+              <th>Pay Period</th>
+              <th>Present / Absent</th>
+              <th>Total Hours</th>
+              <th>Basic Salary</th>
+              <th>Overtime</th>
+              <th>Net Payable</th>
+              <th>Document</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in my_payslips %}
+              <tr>
+                <td><span class="mac-badge blue">{{ p.month }}</span></td>
+                <td>{{ p.present_days }}P / {{ p.absent_days }}A</td>
+                <td>{{ "%.1f"|format(p.total_hours) }}h</td>
+                <td>&#8377;{{ "%.2f"|format(p.basic_pay) }}</td>
+                <td>&#8377;{{ "%.2f"|format(p.overtime_pay) }}</td>
+                <td><strong>&#8377;{{ "%.2f"|format(p.total_pay) }}</strong></td>
+                <td>
+                  <a href="{{ url_for('payslip_page', emp_id=employee[0], month=p.month) }}" class="mac-btn mac-btn-primary mac-btn-sm">View Payslip</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="mac-empty">No finalized payslips issued for your account yet.</div>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}HR &amp; Tax Rules &middot; VetanStack{% endblock %}
+{% block page_heading %}HR &amp; Tax Rules{% endblock %}
+
+{% block content %}
+  <div class="mac-grid-2">
+    <div class="mac-card">
+      <div class="mac-card-header">
+        <div>
+          <span class="mac-card-title">Compensation, Overtime &amp; Deductions</span>
+          <div style="font-size: 11.5px; color: var(--mac-text-secondary);">Applied dynamically to payslips and performance calculations</div>
+        </div>
+        <span class="mac-badge active">Live Policy</span>
+      </div>
+
+      <form method="POST" action="{{ url_for('hr_settings') }}" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="mac-grid-2">
+          <div class="mac-field">
+            <label class="mac-label">Standard Daily Shift (Hours)</label>
+            <input class="mac-input" type="number" step="0.5" min="1" max="16" name="standard_shift_hours" value="{{ settings.standard_shift_hours }}" required />
+          </div>
+
+          <div class="mac-field">
+            <label class="mac-label">Overtime Rate (&#8377; per Hour)</label>
+            <input class="mac-input" type="number" step="5" min="0" name="overtime_rate" value="{{ settings.overtime_rate }}" required />
+          </div>
+
+          <div class="mac-field">
+            <label class="mac-label">Provident Fund / PF (%)</label>
+            <input class="mac-input" type="number" step="0.1" min="0" max="50" name="pf_percent" value="{{ settings.pf_percent }}" required />
+          </div>
+
+          <div class="mac-field">
+            <label class="mac-label">Professional Tax / PT (Flat &#8377;)</label>
+            <input class="mac-input" type="number" step="10" min="0" name="pt_amount" value="{{ settings.pt_amount }}" required />
+          </div>
+
+          <div class="mac-field">
+            <label class="mac-label">TDS Income Tax (%)</label>
+            <input class="mac-input" type="number" step="0.1" min="0" max="50" name="tds_percent" value="{{ settings.tds_percent }}" required />
+          </div>
+
+          <div class="mac-field">
+            <label class="mac-label">Employee Portal Default PIN (Blank = Emp ID)</label>
+            <input class="mac-input" type="text" name="emp_default_pin" value="{{ settings.emp_default_pin }}" placeholder="Leave blank to use Employee ID" />
+          </div>
+        </div>
+
+        <div>
+          <button type="submit" class="mac-btn mac-btn-primary">Save HR &amp; Tax Policy</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Local SQLite Database Backup & Security Status -->
+    <div class="mac-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px;">
+      <div>
+        <div class="mac-card-header">
+          <div>
+            <span class="mac-card-title">Local Database Backup &amp; Security</span>
+            <div style="font-size: 11.5px; color: var(--mac-text-secondary);">100% offline snapshot of payroll.db &middot; Passwords auto-hashed</div>
+          </div>
+          <span class="mac-badge blue">Zero Setup</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('create_db_backup') }}" style="margin-bottom: 14px;">
+          <button type="submit" class="mac-btn mac-btn-success" style="width: 100%;">Create Instant Database Backup</button>
+        </form>
+
+        {% if backup_files %}
+          <div class="mac-table-wrap">
+            <table class="mac-table">
+              <thead>
+                <tr>
+                  <th>Snapshot File</th>
+                  <th>Size</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for bf in backup_files %}
+                  <tr>
+                    <td style="font-size: 12px;"><strong>{{ bf.name }}</strong></td>
+                    <td style="font-size: 12px;">{{ bf.size_kb }} KB</td>
+                    <td>
+                      <a href="{{ url_for('download_db_backup', filename=bf.name) }}" class="mac-btn mac-btn-sm">Download</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="mac-empty" style="padding: 20px;">No backups created yet. Click above before running monthly payroll.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>{% block title %}VetanStack &middot; Payroll System{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png', v=11) }}" />
+  <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png', v=11) }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/favicon.png', v=11) }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=11) }}" />
+</head>
+<body>
+  <canvas id="liveWallpaper"></canvas>
+
+  <div class="mac-toast-stack" id="toastStack">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="mac-toast {{ category }} auto-dismiss">
+            <strong>VetanStack</strong> &middot; {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- Floating Mini Pill when Red Dot is clicked -->
+  <div class="scenic-mini-bar no-print" id="scenicMiniBar">
+    <img src="{{ url_for('static', filename='images/favicon.png', v=11) }}" alt="VetanStack" />
+    <div>
+      <div style="font-size: 12.5px; font-weight: 700; color: #1d1d1f;">VetanStack Payroll</div>
+      <div style="font-size: 11px; color: #5c6b73;">Scenic Break Mode</div>
+    </div>
+    <button type="button" class="mac-btn mac-btn-primary mac-btn-sm" onclick="restoreWorkspace()">Back to Work</button>
+  </div>
+
+  <main class="mac-desktop" id="macDesktop">
+    <div class="mac-window" id="macWindow">
+      <aside class="mac-sidebar">
+        <div class="mac-sidebar-top">
+          <div class="mac-traffic-lights" title="Window Controls">
+            <span class="traffic-dot close" id="redMinimizeDot" role="button" tabindex="0" onclick="minimizeToScenic()" title="Minimize to Enjoy Background"></span>
+            <span class="traffic-dot minimize" role="button" tabindex="0" onclick="document.getElementById('macDesktop').classList.remove('zoomed')" title="Standard Window"></span>
+            <span class="traffic-dot maximize" role="button" tabindex="0" onclick="document.getElementById('macDesktop').classList.toggle('zoomed')" title="Toggle Full Width"></span>
+          </div>
+
+          <div class="mac-brand-header">
+            <img src="{{ url_for('static', filename='images/favicon.png', v=11) }}" alt="VetanStack Logo" class="mac-brand-logo" />
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; line-height: 1.2;">VetanStack</div>
+              <div style="font-size: 11px; color: var(--mac-text-secondary);">Payroll &amp; HR Suite</div>
+            </div>
+          </div>
+
+          <div class="mac-nav-wrap">
+            <div class="mac-nav-group-label">Workspace</div>
+            <ul class="mac-nav-list">
+              {% if session.get('role') == 'Employee' %}
+                <li>
+                  <a href="{{ url_for('employee_portal') }}" class="mac-nav-link {% if request.endpoint == 'employee_portal' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    My Portal
+                  </a>
+                </li>
+              {% else %}
+                <li>
+                  <a href="{{ url_for('home') }}" class="mac-nav-link {% if request.endpoint == 'home' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                    Dashboard
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('employees') }}" class="mac-nav-link {% if request.endpoint in ['employees', 'edit_employee', 'employee_history'] %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Employees
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('attendance') }}" class="mac-nav-link {% if request.endpoint in ['attendance', 'update_attendance'] %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+                    Attendance
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('leaves') }}" class="mac-nav-link {% if request.endpoint == 'leaves' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                    Leave Calendar
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('performance') }}" class="mac-nav-link {% if request.endpoint == 'performance' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                    Performance
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('payroll') }}" class="mac-nav-link {% if request.endpoint in ['payroll', 'payslip_page'] %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    Run Payroll
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('payroll_records') }}" class="mac-nav-link {% if request.endpoint == 'payroll_records' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    Saved Records
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('hr_settings') }}" class="mac-nav-link {% if request.endpoint == 'hr_settings' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    HR &amp; Tax Rules
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ url_for('audit_log') }}" class="mac-nav-link {% if request.endpoint == 'audit_log' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Audit Log
+                  </a>
+                </li>
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+
+        <div class="mac-user-chip">
+          <div class="mac-avatar-sm">{{ (session.get('username', 'A'))[0]|upper }}</div>
+          <div class="mac-user-meta" style="flex: 1; min-width: 0;">
+            <div style="font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              {{ session.get('username', 'Administrator') }}
+            </div>
+            <div style="font-size: 11px; color: var(--mac-text-secondary);">
+              {{ session.get('role', 'HR Admin') }}
+            </div>
+          </div>
+          <a href="{{ url_for('logout') }}" class="mac-btn mac-btn-sm" title="Sign Out">Exit</a>
+        </div>
+      </aside>
+
+      <section class="mac-content-pane">
+        <div class="mac-toolbar">
+          <h1 class="mac-page-title">{% block page_heading %}Dashboard{% endblock %}</h1>
+          <div class="mac-toolbar-actions">{% block toolbar_actions %}{% endblock %}</div>
+        </div>
+
+        <div class="mac-body">
+          {% block content %}{% endblock %}
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="mac-dock" id="macDock" aria-label="Quick Dock">
+    {% if session.get('role') == 'Employee' %}
+      <a href="{{ url_for('employee_portal') }}" class="dock-item {% if request.endpoint == 'employee_portal' %}active{% endif %}" data-label="My Portal">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+    {% else %}
+      <a href="{{ url_for('home') }}" class="dock-item {% if request.endpoint == 'home' %}active{% endif %}" data-label="Dashboard">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      </a>
+      <a href="{{ url_for('employees') }}" class="dock-item {% if request.endpoint in ['employees', 'edit_employee', 'employee_history'] %}active{% endif %}" data-label="Employees">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </a>
+      <a href="{{ url_for('attendance') }}" class="dock-item {% if request.endpoint in ['attendance', 'update_attendance'] %}active{% endif %}" data-label="Attendance">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+      </a>
+      <a href="{{ url_for('leaves') }}" class="dock-item {% if request.endpoint == 'leaves' %}active{% endif %}" data-label="Leaves">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      </a>
+      <a href="{{ url_for('performance') }}" class="dock-item {% if request.endpoint == 'performance' %}active{% endif %}" data-label="Performance">
+        <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      </a>
+      <a href="{{ url_for('payroll') }}" class="dock-item {% if request.endpoint in ['payroll', 'payslip_page'] %}active{% endif %}" data-label="Run Payroll">
+        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      </a>
+      <a href="{{ url_for('payroll_records') }}" class="dock-item {% if request.endpoint == 'payroll_records' %}active{% endif %}" data-label="Saved Records">
+        <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </a>
+      <a href="{{ url_for('hr_settings') }}" class="dock-item {% if request.endpoint == 'hr_settings' %}active{% endif %}" data-label="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </a>
+    {% endif %}
+    <span class="dock-divider"></span>
+    <a href="{{ url_for('logout') }}" class="dock-item" data-label="Sign Out">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </a>
+  </nav>
+
+  <script>
+    setTimeout(() => {
+      document.querySelectorAll('.mac-toast.auto-dismiss').forEach(el => {
+        el.style.transition = 'opacity 0.3s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      });
+    }, 4200);
+
+    let workReminderTimer = null;
+    let nudgeIdx = 0;
+    const WORK_NUDGES = [
+      "Scenic break looks great, but payroll won't process itself! Ready to get back to work?",
+      "Enough admiring the view -- let's continue working on attendance and salaries.",
+      "Quick check-in: Your VetanStack workspace is waiting. Jump back in?",
+      "Break time is ticking! Click below to pop back into VetanStack."
+    ];
+
+    function showWorkReminderToast() {
+      const stack = document.getElementById("toastStack");
+      if (!stack) return;
+
+      const existing = document.getElementById("activeWorkReminder");
+      if (existing) existing.remove();
+
+      const msg = WORK_NUDGES[nudgeIdx % WORK_NUDGES.length];
+      nudgeIdx++;
+
+      const toast = document.createElement("div");
+      toast.id = "activeWorkReminder";
+      toast.className = "mac-toast reminder";
+      toast.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+          <strong style="color:#b45309;">VetanStack &middot; Work Reminder</strong>
+          <button type="button" onclick="this.closest('.mac-toast').remove()" style="border:none;background:none;cursor:pointer;color:#5c6b73;font-weight:700;font-size:15px;">&times;</button>
+        </div>
+        <div style="font-size:12.5px; color:#1d1d1f; margin-bottom:9px; line-height:1.4;">${msg}</div>
+        <button type="button" class="mac-btn mac-btn-primary mac-btn-sm" style="width:100%;" onclick="restoreWorkspace()">Let's Continue Working</button>
+      `;
+      stack.appendChild(toast);
+    }
+
+    function minimizeToScenic() {
+      const desktop = document.getElementById("macDesktop");
+      const miniBar = document.getElementById("scenicMiniBar");
+      const dock = document.getElementById("macDock");
+      if (desktop) desktop.classList.add("scenic-minimized");
+      if (miniBar) miniBar.classList.add("visible");
+      if (dock) dock.classList.add("hidden-dock");
+
+      if (workReminderTimer) clearInterval(workReminderTimer);
+      workReminderTimer = setInterval(showWorkReminderToast, 12000);
+    }
+
+    function restoreWorkspace() {
+      const desktop = document.getElementById("macDesktop");
+      const miniBar = document.getElementById("scenicMiniBar");
+      const dock = document.getElementById("macDock");
+      if (desktop) desktop.classList.remove("scenic-minimized");
+      if (miniBar) miniBar.classList.remove("visible");
+      if (dock) dock.classList.remove("hidden-dock");
+
+      if (workReminderTimer) {
+        clearInterval(workReminderTimer);
+        workReminderTimer = null;
+      }
+      const existing = document.getElementById("activeWorkReminder");
+      if (existing) existing.remove();
+    }
+  </script>
+  <script src="{{ url_for('static', filename='js/ui_guard.js', v=11) }}"></script>
+  <script src="{{ url_for('static', filename='js/live_wallpaper.js', v=11) }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
