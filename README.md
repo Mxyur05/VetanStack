@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/1fc5dcbb-8d26-417c-ab92-c055bbd8bd34
+
 # VetanStack
 
 A full-stack HR, attendance, and payroll management suite built with **Python**, **Flask**, and **MySQL / SQLite**, designed around a responsive desktop-style window interface with an integrated employee self-service portal and instant LAN mobile access.
